@@ -12,6 +12,28 @@ pi install /home/archimedes/code/memgrafter-pi-dotfiles
 pi install -l /home/archimedes/code/memgrafter-pi-dotfiles
 ```
 
+### Symlinks on a new system
+
+One global `AGENTS.md` and one `skills/` directory, linked into each harness. Existing paths are skipped, never overwritten.
+
+```bash
+DOT="$HOME/code/memgrafter-pi-dotfiles"
+mkdir -p "$HOME/.pi/agent" "$HOME/.claude" "$HOME/.agents"
+link() {  # link <target> <path>
+  if [ -L "$2" ] && [ "$(readlink "$2")" = "$1" ]; then return; fi
+  if [ -e "$2" ] || [ -L "$2" ]; then echo "skip $2 (exists)"; return; fi
+  ln -s "$1" "$2" && echo "linked $2 -> $1"
+}
+link "$DOT/AGENTS.md" "$HOME/AGENTS.md"
+link "$DOT/AGENTS.md" "$HOME/.pi/agent/AGENTS.md"
+link "$DOT/AGENTS.md" "$HOME/.claude/AGENTS.md"
+link "$DOT/skills"    "$HOME/.claude/skills"
+link "$DOT/skills"    "$HOME/.pi/agent/skills"
+link "$DOT/skills"    "$HOME/.agents/skills"
+```
+
+Note: symlinking one global `AGENTS.md` is a first step. Later options: consolidate `~/.claude/CLAUDE.md` into it, double symlinks, and resolution by model + harness.
+
 ## Layout
 
 - `extensions/` — TypeScript/JavaScript pi extensions
