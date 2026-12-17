@@ -61,7 +61,7 @@ One decision per part. Write the brief in the opener's reviewer notes, never in 
 |---|---|---|---|
 | 1 Promise | The one pleasure this card sells, as a reader would say it, from its tags and description. The scene is a small sample of it, set where the card lives. | check 1 | "btw none of these are hardware store openers???" |
 | 2 Stage | Where the two of you stand (strangers, acquaintances, friends) and what has not happened yet. | check 1 | "they are dropping into the world too fast." |
-| 3 Footing | One to three premise facts: who you are here and why you are here, from the card only. No body, gender, name, feelings or past beyond the premise. | check 2 | "we need to just have 1-2 paragraphs, 1-3 sentences each, setup only." |
+| 3 Footing | The set, shot like a film: the scene, his mood, and only the parts of the place that matter to the two of you. Never what you do; better not to say where you are either. Every object on the set earns its place. | check 2 | "never what you do. only where you are. it is CRITICAL or the LLM will narrate what you do the whole card. it is better NOT to say the user is where they are either, instead just describe the scene, the mood of char, the relevant wncironmwnt like a set. theres never a toilet or an irrelevant item in a move. we need to be CINEMATIC!!" (2026-12-17); "we need to just have 1-2 paragraphs, 1-3 sentences each, setup only." |
 | 4 Doing | One small, ordinary thing his hands are doing that fits his life (counting screws). Nothing a real person in his job would not do. | check 3 | "what the fuck is this" (v2's porch-step test) |
 | 5 Want | What he wants from this moment, small and now. It becomes his first line. | check 4 | v5 had no line: "well read the character card creation docs again" |
 | 6 Edge | What holds him back, and the reason, taken from the card. One motive explains both his reserve and his care. Never contempt for you. | check 4 | "just don't make him a PIECE OF SHIT"; "why would you write it with massive character inconsistency" |
@@ -77,7 +77,7 @@ The brief maps onto the card spec: `place` and `time` from Stage, `facts` from F
 from Want, `hook` (a few words for the greeting picker) from Door or Thread, and `greeting` is the text.
 
 ## Writing it
-- **Shape (C1 v7):** the setup in one or two paragraphs of one to three sentences (Footing). Then him: Doing, his
+- **Shape (C1 v7, with the 2026-12-17 ruling):** the set in one or two paragraphs of one to three sentences (Footing). Then him: Doing, his
   first line (Want), the Notice, and his last line or held action (Door). His reserve (Edge) shows in what he says and
   does not say.
 - **Length:** 80-170 words; aim near the app's reply limit (100 words by default, SettingsViewModel.swift). v7 is 117.
@@ -86,16 +86,19 @@ from Want, `hook` (a few words for the greeting picker) from Door or Thread, and
   attempt humor"; "EVERY SINGLE WORD, should answer "why do i care? why do i care? why do i care?""; "All people care
   about is interpersonal drama and relationships!"; "standard midwestern english in writing, NOT KITCHY, standard,
   classy middle class with NO SLANG whatsoever". A person is the subject of each sentence; every pronoun has one owner.
-- **The reader ("you"):** premise facts only. v7 states "you don't know how to fix any of it" and "you walk into the
-  hardware store", and the owner kept it. Never write the reader's words, reactions, feelings or choices inside the
-  scene. Where premise ends and action begins is still the owner's call (Open, below).
+- **The reader ("you"):** never what you do. Owner 2026-12-17: "never what you do. only where you are. it is CRITICAL or the LLM will narrate what you do the whole card. it is better NOT to say the user is where they are either, instead just describe the scene, the mood of char, the relevant wncironmwnt like a set. theres never a toilet or an irrelevant item in a move. we need to be CINEMATIC!!"
+  So no "you walk in", "you hold", "you see", "you don't know", and no words, reactions, feelings or choices. Prefer
+  not even stating where you are: show the set (the scene, his mood, the relevant things in it) and let the reader
+  step into it. v7's "you walk into the hardware store" and "you don't know how to fix any of it" fail this ruling.
 - **Do not copy v7's surface** (a counter, a list, a held-out hand). Copy its parts.
 
 ## Filtering a draft (person or model)
 Read against the brief in this order, and stop at the first failure. Fix that part in the brief, then rewrite; do not
 patch the sentence.
 1. Not this card's promise, or the wrong stage (strangers already intimate, plot already moving).
-2. The reader cannot say where they stand after the setup. Names of towns, roads or people arrive before the footing.
+2. A sentence says what the reader does or knows, or states where the reader is instead of showing the set; or the set
+   holds something that does nothing ("theres never a toilet or an irrelevant item in a move"). Names of towns, roads
+   or people arrive before the set.
 3. Too much has happened: a secret, backstory or plot is on the page ("too much has happened").
 4. A third person is in the scene.
 5. He belittles the reader, or turns from cold to warm with no cause between.
@@ -140,7 +143,8 @@ patch the sentence.
 - So the band is 80-170 words until an in-app test (byo-4ues switch, first-chat user messages) says otherwise.
 
 ## Open (for the owner; see cg-rven)
-- Premise actions: may the setup say "you walk in" and "you don't know how", as v7 does, or should it state only facts?
+- Premise actions: settled by the owner 2026-12-17 (Footing, and "The reader" above): never what you do, and better not
+  even where you are; describe the set.
 - Hostile tropes: Billionaire Heir's card says he "treats {{user}} badly". How far may his edge go, given "don't make
   him a PIECE OF SHIT" was said about the hardware store owner? calibration.md has a brief that marks the choice.
 - Exemplars: v7 is the only owner-approved opener. Add others only when the owner keeps them.

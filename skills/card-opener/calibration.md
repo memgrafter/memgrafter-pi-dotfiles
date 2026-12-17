@@ -96,3 +96,7 @@ held_back: why the money depends on marriage, his family, the rules of living to
 
 Only openers the owner keeps go here. As of 2026-12-16: C1 v7. Load the exemplars together with their briefs, so a
 writer copies the parts and not the surface.
+
+## Owner ruling 2026-12-17 on the reader
+"never what you do. only where you are. it is CRITICAL or the LLM will narrate what you do the whole card. it is better NOT to say the user is where they are either, instead just describe the scene, the mood of char, the relevant wncironmwnt like a set. theres never a toilet or an irrelevant item in a move. we need to be CINEMATIC!!"
+v7 was kept on 2026-12-16 with "you walk into the hardware store" and "you don't know how to fix any of it"; under this ruling those lines go. Its other parts (his doing, his line, the notice, the door) stand.
