@@ -136,6 +136,7 @@ patch the sentence.
   and bot turns of 50-150 words go with the deepest chats (cg-9azn). The owner's direction and v7 agree.
 - The opener bank of top first messages for our 90 tropes (cg-gn0f, 2,789 cards after the minors prefilter) has a
   median of 141 words (middle half 81-229); 63% end on action or narration, 21% on a spoken line, 14% on a question.
+  A sample of what popular cards do, not ground truth: matches are unread and the prefilter dropped 25-60% per trope.
 - So the band is 80-170 words until an in-app test (byo-4ues switch, first-chat user messages) says otherwise.
 
 ## Open (for the owner; see cg-rven)
