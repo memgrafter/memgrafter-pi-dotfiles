@@ -32,9 +32,14 @@ python3 -I $S ~/.claude/projects/<project-slug>/<session-id>.jsonl -o ~/Desktop/
 
 # Newest session for a project folder (default: cwd):
 python3 -I $S --latest --project-dir /path/to/project -o ~/Desktop/chat.md
+
+# Antigravity (agy) session transcript (accepts full JSONL path, conversation ID, or --latest):
+A=~/.agents/skills/claude-chat-organizer/export_agy_chat.py
+python3 -I $A <conversation-id-or-transcript_full.jsonl> -o ~/Desktop/<topic>-agy-conversation.md --title "Conversation export: <topic>"
+python3 -I $A --latest -o ~/Desktop/agy-chat.md
 ```
 
-Options: `--no-recaps` (leave out the away recaps), `--since 2026-11-20T19:00` / `--until ...` (UTC, compared to entry timestamps).
+Options: `--no-recaps` (`export_chat.py` only: leave out the away recaps), `--since 2026-11-20T19:00` / `--until ...` (UTC, compared to entry timestamps), `--user-only` (user messages only).
 
 Project logs live in `~/.claude/projects/<slug>/` and, for the other accounts, `~/.claude-workN/projects/<slug>/`; the slug is the project path with every non-alphanumeric character replaced by `-`. `--latest` searches all of them.
 
