@@ -1,6 +1,7 @@
 ---
 name: h3-capabilities
-description: Which MiniMax H3 capability to use for a shot, in which engine (FreeVideo or ComfyUI), with which settings and why: the draft and finish passes (Sol-Attn is drafts-only), the ComfyUI fast lane, keyframes, re-dress, what not to use, and what is still untested. Read before writing any H3 job file.
+description: >-
+  Which MiniMax H3 capability to use for a shot, in which engine (FreeVideo or ComfyUI), with which settings and why: the draft and finish passes (Sol-Attn is drafts-only), the ComfyUI fast lane, keyframes, re-dress, what not to use, and what is still untested. Read before writing any H3 job file.
 ---
 
 # H3 capabilities: what to use, how, and why

@@ -1,6 +1,7 @@
 ---
 name: image-prompting
-description: DRAFT. Write still-image prompts that MiniMax H3 Image, FLUX 3 Image Klein and FLUX.2-klein-4B actually obey on vert, from what their makers publish and what our runs found: describe the finished frame instead of naming camera moves, pin placement with frame fractions (or FLUX 3 box rows), state facing and faces as visible facts, keep text carriers out, and get variety from words, not seeds. Use before writing any still-image prompt (card art, keyframes, B-roll) and when a model keeps ignoring framing, expressions or "no text".
+description: >-
+  DRAFT. Write still-image prompts that MiniMax H3 Image, FLUX 3 Image Klein and FLUX.2-klein-4B actually obey on vert, from what their makers publish and what our runs found: describe the finished frame instead of naming camera moves, pin placement with frame fractions (or FLUX 3 box rows), state facing and faces as visible facts, keep text carriers out, and get variety from words, not seeds. Use before writing any still-image prompt (card art, keyframes, B-roll) and when a model keeps ignoring framing, expressions or "no text".
 ---
 
 # Image prompting (H3 Image, FLUX 3 Klein, FLUX.2-klein-4B)

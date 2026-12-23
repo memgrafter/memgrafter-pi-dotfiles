@@ -1,3 +1,10 @@
+---
+name: rlm
+description: >-
+  Analyze large file corpora and codebases with recursive multi-agent scans.
+  Use for corpus surveys, deep topic searches, and analysis across many files.
+---
+
 # RLM Scan: Depthwise Corpus Analysis
 
 Recursive multi-agent analysis of file corpora and codebases. Each agent decides whether to recurse or terminate — arbitrary depth, no hand-designed round count.

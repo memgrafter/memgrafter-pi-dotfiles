@@ -1,3 +1,10 @@
+---
+name: asd-ste100
+description: >-
+  Write and check user-facing text with ASD-STE100 Simplified Technical English.
+  Use for reports, documentation, digests, and clarity checks.
+---
+
 # ASD-STE100 — Simplified Technical English
 
 Rules and checker from ASD-STE100 Issue 9 (2025-01-15).

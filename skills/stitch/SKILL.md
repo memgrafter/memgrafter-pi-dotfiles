@@ -1,6 +1,7 @@
 ---
 name: stitch
-description: Get clean motion through several poses (a hand-off, something drawn from a cloak, a throw and catch) that no single H3 take gets right, using the owner's stitch technique: overlapping keyframed segments, keep the leading parts, bridge the joins. Use when a beat has objects moving between hands or appearing.
+description: >-
+  Get clean motion through several poses (a hand-off, something drawn from a cloak, a throw and catch) that no single H3 take gets right, using the owner's stitch technique: overlapping keyframed segments, keep the leading parts, bridge the joins. Use when a beat has objects moving between hands or appearing.
 ---
 
 # The owner's stitch technique

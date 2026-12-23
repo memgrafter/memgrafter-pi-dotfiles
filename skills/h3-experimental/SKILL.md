@@ -1,6 +1,7 @@
 ---
 name: h3-experimental
-description: Experimental ComfyUI H3 tools, with how to run each, what worked and what failed, and how to check a take: mid-shot keyframe guides (a still or a short motion clip anchored inside one take) and ControlNet re-dress (keep an existing take's motion, re-take identity from the reference pictures). Use only when the standard paths in h3-capabilities can't do the shot.
+description: >-
+  Experimental ComfyUI H3 tools, with how to run each, what worked and what failed, and how to check a take: mid-shot keyframe guides (a still or a short motion clip anchored inside one take) and ControlNet re-dress (keep an existing take's motion, re-take identity from the reference pictures). Use only when the standard paths in h3-capabilities can't do the shot.
 ---
 
 # H3 experimental tools (ComfyUI)
