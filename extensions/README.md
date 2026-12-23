@@ -4,6 +4,8 @@ Place pi extensions here.
 
 Current extensions:
 
+- [pi-model-profiles.ts](model-profiles.md) → select instructions, advertised and injected skills, and tools by provider/model. Configure in `profiles.json`; `/profile inspect` shows the selection.
+
 - `pi-codex-rotator.ts` → rotates `openai-codex` credentials on quota exhaustion using a shared account pool
 - `pi-bash-20kb.ts` → overrides `bash` and fails when output exceeds 20KB (or is truncated), instructing the model to run narrower commands
 - `flexible-role-agent.ts` → stable context-builder system prompt + post-history roles via `--frag` / `/frag set <role>` (role swaps never bust cache; mode swaps warn: Continue | Fork | Cancel). Roles: `coding-agent` (default), `analyst`, `pkm`, `cbt`, `dp`, `socratic-tutor`, `instruct-coding` (coding agent + repl/think/reasoning-skill guidelines). Launch flags: `--frag`, `--coding`, `--pkm`, `--cbt`, `--dp`, `--socratic-tutor`, `--instruct-coding`.
