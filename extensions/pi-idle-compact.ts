@@ -148,13 +148,20 @@ export default function (pi: ExtensionAPI) {
 		idleTimer = undefined;
 	}
 
+	function idleAllowed(ctx: ExtensionContext): boolean {
+		let allowed = true;
+		pi.events.emit("pi-idle-compact:check", { ctx, veto: () => { allowed = false; } });
+		return allowed;
+	}
+
 	function arm(ctx: ExtensionContext): void {
 		disarm();
 		const settings = resolveIdleCompactSettings(ctx.cwd);
-		if (!settings.enabled) return;
+		if (!settings.enabled || !idleAllowed(ctx)) return;
 		idleTimer = setTimeout(() => {
 			idleTimer = undefined;
 			try {
+				if (!idleAllowed(ctx)) return;
 				const launched = fireIdleCompact(ctx, settings.idleSeconds);
 				if (launched) awaitingCompletion = launched;
 			} catch {

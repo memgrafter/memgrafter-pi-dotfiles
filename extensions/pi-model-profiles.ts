@@ -21,6 +21,7 @@ const NAME = /^[a-zA-Z0-9][a-zA-Z0-9_.-]*$/;
 type Filter = { include?: string[]; exclude?: string[] };
 type Profile = {
 	name: string;
+	idleCompact?: boolean;
 	instructions: { path: string; content: string }[];
 	skills: Filter & { inject?: string[] };
 	tools: Filter & { descriptions?: Record<string, string> };
@@ -85,7 +86,10 @@ export function loadProfiles(root: string): Registry {
 		if (pending.has(name)) throw new Error(`Circular profile inheritance: ${[...pending, name].join(" -> ")}`);
 		pending.add(name);
 		const dir = join(folder, name);
-		const raw = json(join(dir, "profile.json"), ["extends", "instructions", "skills", "tools"]);
+		const raw = json(join(dir, "profile.json"), ["extends", "instructions", "skills", "tools", "idleCompact"]);
+		if (raw.idleCompact !== undefined && typeof raw.idleCompact !== "boolean") {
+			throw new Error(`${name}.idleCompact: expected a boolean`);
+		}
 		const parent = raw.extends === undefined ? undefined : load(raw.extends);
 		const instructions = [...(parent?.instructions ?? [])];
 		if (raw.instructions !== undefined) {
@@ -95,7 +99,7 @@ export function loadProfiles(root: string): Registry {
 		}
 		const skills = { ...parent?.skills, ...filter(raw.skills, `${name}.skills`, "inject") };
 		const tools = { ...parent?.tools, ...filter(raw.tools, `${name}.tools`, "descriptions") };
-		const profile = { name, instructions, skills, tools };
+		const profile = { name, instructions, skills, tools, idleCompact: raw.idleCompact ?? parent?.idleCompact };
 		profiles.set(name, profile);
 		pending.delete(name);
 		return profile;
@@ -239,6 +243,12 @@ export default function modelProfiles(pi: ExtensionAPI) {
 	});
 	pi.on("session_tree", (_event, ctx) => restore(ctx));
 
+	// Resolve at timer checks, not from the last prompt: /profile can change while idle.
+	pi.events.on("pi-idle-compact:check", (data) => {
+		const { ctx, veto } = data as { ctx: ExtensionContext; veto: () => void };
+		if (resolve(ctx).profile?.idleCompact === false) veto();
+	});
+
 	// Resolve on every prompt, including the first prompt after model changes,
 	// compaction, /reload or a restored session. Keep one policy for the run.
 	pi.on("before_agent_start", (event, ctx) => {
@@ -311,7 +321,8 @@ export default function modelProfiles(pi: ExtensionAPI) {
 				const advertised = tools.includes("read") || tools.includes("bash")
 					? skills?.filter((s) => !s.disableModelInvocation).map((s) => s.name) : [];
 				const injected = new Set(profile?.skills.inject?.filter((name) => skills?.some((s) => s.name === name)));
-				lines.push(`Instructions: ${profile?.instructions.map((f) => f.path).join(", ") || "(no profile files)"}`,
+				lines.push(`Idle compaction: ${profile?.idleCompact === false ? "disabled by profile" : "use Pi idle settings"}`,
+					`Instructions: ${profile?.instructions.map((f) => f.path).join(", ") || "(no profile files)"}`,
 					`Tools: ${tools.join(", ") || "(none)"}`,
 					`Skills: ${advertised ? advertised.join(", ") || "(none)" : "registry unavailable"}`,
 					`Inject: ${[...injected].join(", ") || "(none)"}`);

@@ -1,4 +1,5 @@
 import { afterEach, expect, test } from "bun:test";
+import { EventEmitter } from "node:events";
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
@@ -8,6 +9,7 @@ import { getAgentDir } from "./pi-coding-agent.mock.ts";
 let root: string;
 getAgentDir.mockImplementation(() => root);
 const { default: register, loadProfiles, selectProfile, allowed } = await import("../pi-model-profiles.ts");
+const { default: registerIdle } = await import("../pi-idle-compact.ts");
 const folders: string[] = [];
 afterEach(() => {
 	for (const dir of folders.splice(0)) rmSync(dir, { recursive: true, force: true });
@@ -55,7 +57,7 @@ test("exact provider/model precedes globs, explicit selection wins, filters inhe
 
 test("invalid inheritance, paths and misspelled filters are rejected", () => {
 	fixture();
-	for (const bad of [{ extends: "fast" }, { extends: "../x" }, { instructions: "../bad.md" },
+	for (const bad of [{ extends: "fast" }, { extends: "../x" }, { instructions: "../bad.md" }, { idleCompact: "false" },
 		{ tools: { exlude: ["read"] } }, { skills: { inject: "alpha" } }, { tools: { descriptions: { read: 123 } } }]) {
 		file("profiles/base/profile.json", bad);
 		expect(() => loadProfiles(root)).toThrow();
@@ -72,7 +74,9 @@ function runtime(invalid = false) {
 		ui: { notify: (line: string) => notices.push(line) }, sessionManager: { getBranch: () => entries },
 		getSystemPromptOptions: () => ({ skills }),
 	};
+	const events = new EventEmitter();
 	register({
+		events,
 		on: (name: string, cb: Function) => { handlers[name] = cb; },
 		registerCommand: (name: string, command: any) => { handlers[name] = command.handler; },
 		appendEntry: (customType: string, data: unknown) => entries.push({ type: "custom", customType, data }),
@@ -84,8 +88,39 @@ function runtime(invalid = false) {
 		get systemPrompt() { return `${options.selectedTools} ${options.skills.map((s) => s.name)} PROJECT`; },
 	}, ctx)?.systemPrompt;
 	handlers.session_start({}, ctx);
-	return { handlers, prompt, ctx, entries, notices, command: (s: string) => handlers.profile(s, ctx) };
+	return { handlers, prompt, ctx, entries, events, notices, command: (s: string) => handlers.profile(s, ctx) };
 }
+
+test("profile disables only idle compaction, including a timer armed before switching", async () => {
+	const { command, ctx, events, notices } = runtime();
+	file("profiles/fast/profile.json", { extends: "base", idleCompact: false });
+	file("profiles/child/profile.json", { extends: "fast" });
+	file(".pi/settings.json", {
+		"pi-idle-compact": { enabled: true, idleSeconds: 1, minTokens: 10, mode: "cached-handoff-tooltraces" },
+		compaction: { keepRecentTokens: 5 },
+	});
+	const idle: Record<string, Function> = {};
+	registerIdle({ events, on: (name: string, fn: Function) => { idle[name] = fn; } } as any);
+	const modes: string[] = [];
+	const session = { ...ctx, cwd: root, isIdle: () => true, hasPendingMessages: () => false,
+		getContextUsage: () => ({ tokens: 100 }), sessionManager: { getLeafEntry: () => undefined },
+		compact: ({ customInstructions }: { customInstructions: string }) => modes.push(customInstructions) };
+	await command("reload");
+	await command("inspect");
+	expect(notices.at(-1)).toContain("Idle compaction: disabled by profile");
+	idle.agent_settled({}, session);
+	await command("set base");
+	await Bun.sleep(1100);
+	expect(modes).toEqual([]);
+	idle.agent_settled({}, session);
+	await command("set child");
+	await Bun.sleep(1100);
+	expect(modes).toEqual([]);
+	await command("off");
+	idle.agent_settled({}, session);
+	await Bun.sleep(1100);
+	expect(modes).toEqual(["cached-handoff-tooltraces"]);
+}, 6000);
 
 test("switching, compaction, session restore and atomic reload leave no stale profile", async () => {
 	const { handlers, prompt, ctx, entries, notices, command } = runtime();

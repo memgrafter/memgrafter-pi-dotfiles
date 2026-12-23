@@ -53,6 +53,8 @@ Exact model keys win, then the first matching wildcard in file order, then the o
 
 Each profile can extend one parent. Instructions use filenames in their own profile directories and accumulate parent first. Other fields inherit individually: a child list or `descriptions` map replaces that field. `include` defaults to `["*"]`, `exclude` wins, and `include: []` selects nothing. `skills.inject` takes exact loaded names. Missing skills produce a warning. Pi needs `read` or `bash` to advertise skill files. Injected bodies are part of the prompt, not new chat messages.
 
+Set `"idleCompact": false` in a profile to suppress `pi-idle-compact` for that profile, including an already pending timer. Children inherit the setting. Set it to `true` to use the normal idle settings again. Manual `/compact`, context-limit compaction and the configured compaction method are unchanged. `/profile inspect` shows the idle policy.
+
 `tools.descriptions` maps exact tool names to replacement descriptions, for example `{"read":"Read a local text file or image by path."}`. Keep parameter and safety guidance accurate. Profiles filter the declarations sent to the provider and veto excluded calls, including nested Pi calls. They never activate a tool, alter its schema, or rewrite Pi's underlying tool registry. CLI restrictions still apply.
 
 Profiles are not a sandbox. They filter the skill catalog and this package's automatic `skill-inject` messages, not explicit user pastes, manual `/skill:` requests, files accessible through other tools, or previous conversation text. A model switch does not erase chat history. Prompt changes can invalidate provider caches.
