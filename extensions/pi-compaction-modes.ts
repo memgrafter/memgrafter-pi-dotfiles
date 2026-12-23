@@ -21,6 +21,7 @@ import {
 	type SessionBeforeCompactEvent,
 	type SessionEntry,
 } from "@earendil-works/pi-coding-agent";
+import { HANDOFF_MODES, handoffPrompt, registerHandoffArchive } from "./pi-compaction-modes/handoff.ts";
 
 const KEEP_NO_PRE_COMPACTION_MESSAGES_ID = "__pi_compaction_modes_keep_none__";
 const SETTINGS_SECTION = "pi-compaction-modes";
@@ -29,8 +30,7 @@ export const COMPACTION_MODES = [
 	"cached",
 	"cached-agentic",
 	"cached-agentic-tooltraces",
-	"cached-handoff",
-	"cached-handoff-tooltraces",
+	...HANDOFF_MODES,
 	"cached-summary-tooltraces",
 	"vanilla",
 ] as const;
@@ -840,16 +840,14 @@ type DanceMode =
 	| "cached"
 	| "cached-agentic"
 	| "cached-agentic-tooltraces"
-	| "cached-handoff"
-	| "cached-handoff-tooltraces"
+	| (typeof HANDOFF_MODES)[number]
 	| "cached-summary-tooltraces";
 
 const DANCE_MODES: readonly DanceMode[] = [
 	"cached",
 	"cached-agentic",
 	"cached-agentic-tooltraces",
-	"cached-handoff",
-	"cached-handoff-tooltraces",
+	...HANDOFF_MODES,
 	"cached-summary-tooltraces",
 ];
 
@@ -893,15 +891,9 @@ Use this EXACT format:
 Keep each section concise. Preserve exact file paths, function names, and error messages. do not use tools, do not do any work.`;
 const DANCE_AGENTIC_MESSAGE =
 	"Produce only the agentic state needed to continue this coding session. Focus on goals, constraints, decisions, progress, blockers, next steps, and critical context. Do not include ordered tool-call traces; those are provided separately in the programmatic section. do not use tools, do not do any work.";
-const DANCE_HANDOFF_MESSAGE =
-	"Write a handoff doc for a new agent to continue the session. Ensure the handoff is standalone and contains all details necessary to continue where we left off. do not use tools, do not do any work.";
 
 function buildDanceMessage(mode: DanceMode, customInstructions: string | undefined): string {
-	const prompt = mode.startsWith("cached-handoff")
-		? DANCE_HANDOFF_MESSAGE
-		: mode.startsWith("cached-agentic")
-			? DANCE_AGENTIC_MESSAGE
-			: DANCE_SUMMARY_MESSAGE;
+	const prompt = handoffPrompt(mode) ?? (mode.startsWith("cached-agentic") ? DANCE_AGENTIC_MESSAGE : DANCE_SUMMARY_MESSAGE);
 	const parts = [prompt];
 	if (customInstructions?.trim()) parts.push(customInstructions.trim());
 	return parts.join("\n\n");
@@ -940,6 +932,8 @@ let danceState: DanceState | undefined;
 let compactAfterAgentSettles = false;
 
 export default function (pi: ExtensionAPI) {
+	registerHandoffArchive(pi);
+
 	pi.on("message_end", (event) => {
 		if (!danceState || danceState.status !== "pending") return;
 		const text = extractAssistantText(event.message);

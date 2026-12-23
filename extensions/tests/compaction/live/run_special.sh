@@ -9,7 +9,7 @@ HARNESS="$(cd "$(dirname "$0")" && pwd)"
 REPO="$(cd "$HARNESS/../../../.." && pwd)"
 EXT="$REPO/extensions/pi-compaction-modes.ts"
 SESSION=comp-test
-PI_CMD="pi --provider deepseek --model deepseek-v4-flash --thinking off -a --session-dir"
+PI_CMD="TICKETS_DIR=.tickets pi --provider deepseek --model deepseek-v4-flash --thinking off -a --session-dir"
 
 # Kill stale drivers from previous runs targeting the same windows
 pkill -f "drive_special.py" 2>/dev/null

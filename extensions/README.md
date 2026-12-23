@@ -33,6 +33,10 @@ Compaction mode setting:
 
 Use `/compact set <mode>` to save one of `programmatic`, `cached`, `cached-agentic`, `cached-agentic-tooltraces`, `cached-handoff`, `cached-handoff-tooltraces`, `cached-summary-tooltraces`, or `vanilla`.
 
+After `cached-handoff` or `cached-handoff-tooltraces` completes, Pi copies the full saved summary to a closed handoff ticket. This requires `tk create` with `--stdin` and `--status`. Pi keeps the original summary and shows the ticket ID or a warning. IDs can have non-ASCII prefixes. Pi rejects IDs with control characters.
+
+Pi runs `tk` from the session working directory (`ctx.cwd`). `tk` uses `TICKETS_DIR` if set. Otherwise, it finds the nearest `.tickets/` or creates one in the working directory. `tk` skips the reserved home queue (`$HOME/.tickets`) and refuses to initialize it. Pi blocks overrides that point to the home queue and removes `TK_QUEUE_URL` from the child environment to disable mirroring.
+
 Idle compact setting (all fields optional; project `.pi/settings.json` overrides global `~/.pi/agent/settings.json`):
 
 ```json

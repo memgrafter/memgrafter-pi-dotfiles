@@ -8,7 +8,7 @@ REPO="$(cd "$HARNESS/../../../.." && pwd)"
 EXT="$REPO/extensions/pi-compaction-modes.ts"
 SESSION=comp-test
 MODES="cached cached-agentic cached-agentic-tooltraces cached-handoff cached-handoff-tooltraces cached-summary-tooltraces programmatic vanilla"
-PI_CMD="pi --provider deepseek --model deepseek-v4-flash --thinking off -a --session-dir"
+PI_CMD="TICKETS_DIR=.tickets pi --provider deepseek --model deepseek-v4-flash --thinking off -a --session-dir"
 
 # Prepare run dirs + seeded project settings (mode is read per-session from cwd)
 mkdir -p "$HARNESS/runs"

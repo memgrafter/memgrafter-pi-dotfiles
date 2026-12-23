@@ -1,14 +1,12 @@
-import { afterEach, expect, mock, test } from "bun:test";
+import { afterEach, expect, test } from "bun:test";
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { spawnSync } from "node:child_process";
+import { getAgentDir } from "./pi-coding-agent.mock.ts";
 
 let root: string;
-mock.module("@earendil-works/pi-coding-agent", () => ({
-	getAgentDir: () => root,
-	stripFrontmatter: (text: string) => text.replace(/^---[\s\S]*?---\n/, ""),
-}));
+getAgentDir.mockImplementation(() => root);
 const { default: register, loadProfiles, selectProfile, allowed } = await import("../pi-model-profiles.ts");
 const folders: string[] = [];
 afterEach(() => {
