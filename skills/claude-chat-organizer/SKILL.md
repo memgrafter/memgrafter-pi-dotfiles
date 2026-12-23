@@ -1,6 +1,6 @@
 ---
 name: claude-chat-organizer
-description: Turn a Claude Code session log into a readable Markdown conversation (the user's messages and the assistant's chat replies, in time order, no tool calls) in one command. Use when the user asks to export, extract, save or re-read "our conversation", "your earlier responses" or a past session.
+description: Turn a Claude Code, Antigravity, or Pi session log into a readable Markdown conversation (the user's messages and the assistant's chat replies, in time order, no tool calls) in one command. Use when the user asks to export, extract, save or re-read "our conversation", "your earlier responses" or a past session.
 ---
 
 One command turns a session's JSONL log into a Markdown file the user can open and read, without tool-call noise and without relaying the transcript through your context.
@@ -37,7 +37,14 @@ python3 -I $S --latest --project-dir /path/to/project -o ~/Desktop/chat.md
 A=~/.agents/skills/claude-chat-organizer/export_agy_chat.py
 python3 -I $A <conversation-id-or-transcript_full.jsonl> -o ~/Desktop/<topic>-agy-conversation.md --title "Conversation export: <topic>"
 python3 -I $A --latest -o ~/Desktop/agy-chat.md
+
+# Pi session (full JSONL path, full session ID, or newest across projects):
+P=~/.pi/agent/skills/claude-chat-organizer/export_pi_chat.py
+python3 -I "$P" <session-id-or-path> -o ~/Desktop/<topic>-pi-conversation.md
+python3 -I "$P" --latest -o ~/Desktop/pi-chat.md
 ```
+
+Pi logs live in `~/.pi/agent/sessions/<project>/`. Verify the project and latest user message before sharing an export. The Pi script keeps chat in file order across compactions and branches, marks compactions, and omits extension messages and summaries. Choose a new output name each time.
 
 Options: `--no-recaps` (`export_chat.py` only: leave out the away recaps), `--since 2026-11-20T19:00` / `--until ...` (UTC, compared to entry timestamps), `--user-only` (user messages only).
 
