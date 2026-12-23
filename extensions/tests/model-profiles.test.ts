@@ -135,9 +135,16 @@ test("exclude direct and nested calls and historical auto-injections without mod
 	expect(handlers.tool_call({ toolName: "read" })).toBeUndefined();
 });
 
-test("a bad initial profile blocks calls until a valid reload", async () => {
-	const { prompt, handlers, command, notices } = runtime(true);
+test("a bad initial profile blocks calls unless explicitly bypassed", async () => {
+	const { prompt, handlers, command, notices, ctx } = runtime(true);
 	expect(notices[0]).toContain("Tools and skills disabled");
+	prompt();
+	expect(handlers.tool_call({ toolName: "read" }).block).toBe(true);
+	await command("off");
+	handlers.session_start({ reason: "resume" }, ctx);
+	expect(notices.at(-1)).toContain("Profiles remain off");
+	expect(prompt()).toBeUndefined();
+	await command("auto");
 	prompt();
 	expect(handlers.tool_call({ toolName: "read" }).block).toBe(true);
 	file("profiles.json", { default: "fast" });
@@ -146,23 +153,82 @@ test("a bad initial profile blocks calls until a valid reload", async () => {
 	expect(handlers.tool_call({ toolName: "read" })).toBeUndefined();
 });
 
-test("no profiles.json leaves Pi unchanged", () => {
-	const { handlers, ctx, prompt } = runtime();
+test("off bypasses profiles on this branch across resume, model changes and reload", async () => {
+	const { handlers, ctx, prompt, command, entries, notices } = runtime();
+	expect(prompt()).toContain("FAST_POLICY");
+	await command("off");
+	expect(notices.at(-1)).toContain("profiles off");
+	expect(prompt()).toBeUndefined();
+	handlers.session_start({ reason: "resume" }, ctx);
+	ctx.model.id = "slow";
+	await command("reload");
+	expect(prompt()).toBeUndefined();
+	expect(handlers.context_with_system({ messages: [{ role: "system", toolsAdded: [{ name: "read" }] }] })).toBeUndefined();
+	expect(handlers.tool_call({ toolName: "mcp__read" })).toBeUndefined();
+	await command("auto");
+	expect(entries.at(-1).data).toBeNull();
+	expect(prompt()).toContain("BASE_POLICY");
+	entries.pop();
+	handlers.session_tree({}, ctx);
+	expect(prompt()).toBeUndefined();
+	entries.pop();
+	handlers.session_tree({}, ctx);
+	expect(prompt()).toContain("BASE_POLICY");
+});
+
+test("status explains selection and legacy 'off' names stay distinct from bypass", async () => {
+	const { handlers, ctx, prompt, command, entries, notices } = runtime();
+	file("profiles/off/profile.json", { extends: "fast" });
+	await command("reload");
+	await command("");
+	expect(notices.at(-1)).toContain("binding mock/fast.1");
+	expect(notices.at(-1)).toContain("/profile help");
+	ctx.model.id = "slow";
+	await command("");
+	expect(notices.at(-1)).toContain("binding mock/*");
+	ctx.model.provider = "other";
+	await command("");
+	expect(notices.at(-1)).toContain("configured default");
+	await command("help");
+	expect(notices.at(-1)).toContain("/profile off — Use no model profile");
+	expect(notices.at(-1)).toContain("Pi’s global settings");
+	expect(notices.at(-1)).toContain("/profile auto");
+	expect(notices.at(-1)).toContain("default profile (base)");
+	expect(entries).toHaveLength(0);
+	await command("off");
+	await command("set off");
+	expect(entries.at(-1).data).toBe("off");
+	handlers.session_start({ reason: "resume" }, ctx);
+	await command("");
+	expect(notices.at(-1)).toContain("off (manual)");
+	expect(prompt()).toContain("FAST_POLICY");
+	await command("auto");
+	handlers.session_start({ reason: "resume" }, ctx);
+	expect(prompt()).not.toContain("FAST_POLICY");
+});
+
+test("no profiles.json leaves Pi unchanged", async () => {
+	const { handlers, ctx, prompt, command, notices } = runtime();
 	root = join(root, "unconfigured");
 	handlers.session_start({}, ctx);
+	await command("");
+	expect(notices.at(-1)).toContain("unset (native Pi)");
+	await command("help");
+	expect(notices.at(-1)).toContain("no profile (default unset)");
 	expect(prompt()).toBeUndefined();
 	expect(handlers.context_with_system({ messages: [] })).toBeUndefined();
 	expect(handlers.tool_call({ toolName: "bash" })).toBeUndefined();
 });
 
 // Abort before dispatch. Only a dummy loopback endpoint is configured, never a real model.
-test.skipIf(!Bun.which("pi"))("installed Pi: actual provider payload respects --coding, project, CLI exclusions and skills", () => {
+function captureRequest(off: boolean) {
 	const { dir } = fixture();
 	file("AGENTS.md", "GLOBAL_POLICY");
 	file("../AGENTS.md", "PROJECT_POLICY");
 	file("settings.json", { retry: { enabled: false } });
 	file("models.json", { providers: { mock: { baseUrl: "http://127.0.0.1:1/v1", api: "openai-completions", apiKey: "dummy", models: [{ id: "fast.1", name: "Test" }] } } });
 	const probe = file("capture.ts", `export default function(pi) {
+		if (${off}) pi.on('session_start', () => { pi.appendEntry('pi-model-profile', false); });
 		pi.on('before_agent_start', () => ({ message: { customType: 'skill-inject', display: false,
 			content: '<skill name="beta" location="fixture">INJECTED_BETA</skill>' } }));
 		pi.on('before_provider_request', (e, ctx) => {
@@ -172,15 +238,31 @@ test.skipIf(!Bun.which("pi"))("installed Pi: actual provider payload respects --
 	const extension = (name: string) => resolve(import.meta.dir, "..", name);
 	const run = spawnSync("pi", ["--offline", "--no-mcp", "--no-extensions", "--no-session", "--agent-dir", root,
 		"--approve", "--model", "mock/fast.1", "--print", "-e", extension("flexible-role-agent.ts"),
-		"-e", extension("pi-model-profiles.ts"), "-e", probe, "--coding", "--no-skills", "--skill", join(root, "skills"),
+		"-e", probe, "-e", extension("pi-model-profiles.ts"), "--coding", "--no-skills", "--skill", join(root, "skills"),
 		"--exclude-tools", "edit", "test"], { cwd: dir, encoding: "utf8", timeout: 12000 });
 	const capture = run.stdout.split("\n").find((line) => line.startsWith("CAPTURE "));
 	if (!capture) throw new Error(`No request captured: ${run.error ?? run.stderr}`);
-	const { tools, messages } = JSON.parse(capture.slice(8));
+	return JSON.parse(capture.slice(8));
+}
+
+test.skipIf(!Bun.which("pi"))("installed Pi: actual provider payload respects --coding, project, CLI exclusions and skills", () => {
+	const { tools, messages } = captureRequest(false);
 	expect(tools.map((t: any) => t.function.name)).toEqual(["read"]);
 	expect(tools[0].function.description).toBe("CUSTOM_READ");
 	expect(JSON.stringify(messages)).not.toContain("INJECTED_BETA");
 	const text = messages[0].content;
 	for (const phrase of ["flexible-role agent", "BASE_POLICY", "FAST_POLICY", "GLOBAL_POLICY", "PROJECT_POLICY", "BODY_alpha", "desc-alpha"]) expect(text).toContain(phrase);
 	for (const phrase of ["desc-beta", "BODY_beta", "- bash:", "- edit:"]) expect(text).not.toContain(phrase);
+}, 15000);
+
+test.skipIf(!Bun.which("pi"))("installed Pi: off preserves native instructions, skills and CLI restrictions", () => {
+	const { tools, messages } = captureRequest(true);
+	const names = tools.map((t: any) => t.function.name);
+	expect(names).toContain("bash");
+	expect(names).not.toContain("edit");
+	expect(JSON.stringify(tools)).not.toContain("CUSTOM_READ");
+	expect(JSON.stringify(messages)).toContain("INJECTED_BETA");
+	const text = messages[0].content;
+	for (const phrase of ["flexible-role agent", "GLOBAL_POLICY", "PROJECT_POLICY", "desc-beta"]) expect(text).toContain(phrase);
+	for (const phrase of ["BASE_POLICY", "FAST_POLICY", "BODY_alpha", "- edit:"]) expect(text).not.toContain(phrase);
 }, 15000);

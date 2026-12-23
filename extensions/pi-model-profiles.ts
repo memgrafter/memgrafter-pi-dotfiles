@@ -5,6 +5,18 @@ import { getAgentDir, stripFrontmatter } from "@earendil-works/pi-coding-agent";
 import type { BeforeAgentStartEvent, ExtensionAPI, ExtensionContext, Skill } from "@earendil-works/pi-coding-agent";
 
 const ENTRY = "pi-model-profile";
+const USAGE = "/profile [off | auto | set <name> | list | inspect | reload | help]";
+function profileHelp(fallback?: string) {
+	return [
+		"/profile — Show the selection for the next prompt.",
+		"/profile off — Use no model profile. Pi’s global settings, project instructions and CLI restrictions still apply.",
+		`/profile auto — Clear the override. Use the model binding if it matches; otherwise ${fallback ? `use the default profile (${fallback})` : "use no profile (default unset)"}.`,
+		"/profile set <name> — Select a named profile. Both set and off persist on this branch across resumes.",
+		"/profile list — List available profiles.",
+		"/profile inspect — Show instructions, tools and skills.",
+		"/profile reload — Reread the profile files.",
+	].join("\n");
+}
 const NAME = /^[a-zA-Z0-9][a-zA-Z0-9_.-]*$/;
 type Filter = { include?: string[]; exclude?: string[] };
 type Profile = {
@@ -100,11 +112,16 @@ export function loadProfiles(root: string): Registry {
 	return { profiles, bindings, fallback };
 }
 
-export function selectProfile(registry: Registry, model: string, override?: string) {
+function selection(registry: Registry, model: string, override?: string) {
 	const match = registry.bindings.find(([pattern]) => pattern === model)
 		?? registry.bindings.find(([pattern]) => matches(pattern, model));
 	const name = override ?? match?.[1] ?? registry.fallback;
-	return name ? registry.profiles.get(name) : undefined;
+	const source = override ? "manual" : match ? `binding ${match[0]}` : "configured default";
+	return { profile: name ? registry.profiles.get(name) : undefined, status: name ? `${name} (${source})` : "unset (native Pi)" };
+}
+
+export function selectProfile(registry: Registry, model: string, override?: string) {
+	return selection(registry, model, override).profile;
 }
 
 function profileText(profile: Profile, skills: Skill[], warn: (message: string) => void) {
@@ -171,15 +188,17 @@ function modelKey(ctx: ExtensionContext) {
 
 export default function modelProfiles(pi: ExtensionAPI) {
 	let registry: Registry = { profiles: new Map(), bindings: [] };
-	let override: string | undefined;
+	// Stored strings are always names (including "off"). Null means auto, false bypasses profiles.
+	let override: string | false | undefined;
 	let current: Profile | undefined;
 	let error: string | undefined;
 	let loaded = false;
 	const warned = new Set<string>();
 
 	function resolve(ctx: ExtensionContext) {
-		if (!loaded || (override && !registry.profiles.has(override))) return INVALID;
-		return selectProfile(registry, modelKey(ctx), override);
+		if (override === false) return { profile: undefined, status: "profiles off (native Pi)" };
+		if (!loaded || (override && !registry.profiles.has(override))) return { profile: INVALID, status: INVALID.name };
+		return selection(registry, modelKey(ctx), override);
 	}
 
 	function notify(ctx: ExtensionContext, text: string, level: "info" | "error" | "warning" = "info") {
@@ -198,7 +217,8 @@ export default function modelProfiles(pi: ExtensionAPI) {
 			return true;
 		} catch (reason) {
 			error = `Profiles: ${reason instanceof Error ? reason.message : reason}`;
-			notify(ctx, `${error}\n${loaded ? "Keeping the previous configuration." : "Tools and skills disabled. Fix the configuration and run /profile reload."}`, "error");
+			const effect = loaded ? "Keeping the previous configuration." : "Tools and skills disabled. Fix the configuration and run /profile reload.";
+			notify(ctx, `${error}\n${override === false ? "Profiles remain off." : effect}`, "error");
 			return false;
 		}
 	}
@@ -207,7 +227,7 @@ export default function modelProfiles(pi: ExtensionAPI) {
 		override = undefined;
 		for (const entry of ctx.sessionManager.getBranch()) {
 			if (entry.type === "custom" && entry.customType === ENTRY) {
-				override = typeof entry.data === "string" ? entry.data : undefined;
+				override = typeof entry.data === "string" || entry.data === false ? entry.data : undefined;
 			}
 		}
 	}
@@ -222,7 +242,7 @@ export default function modelProfiles(pi: ExtensionAPI) {
 	// Resolve on every prompt, including the first prompt after model changes,
 	// compaction, /reload or a restored session. Keep one policy for the run.
 	pi.on("before_agent_start", (event, ctx) => {
-		current = resolve(ctx);
+		current = resolve(ctx).profile;
 		if (!current) return;
 		return { systemPrompt: render(event, current, (message) => {
 			if (warned.has(message)) return;
@@ -261,27 +281,28 @@ export default function modelProfiles(pi: ExtensionAPI) {
 	});
 
 	pi.registerCommand("profile", {
-		description: "Model profile: [list | inspect | set <name> | auto | reload]",
+		description: `Model profile: ${USAGE}`,
 		handler: async (args, ctx) => {
 			const cmd = args.trim();
+			if (cmd === "help") return notify(ctx, profileHelp(registry.fallback));
 			if (cmd === "list") {
 				notify(ctx, [...registry.profiles.keys()].sort().join(", ") || "No profiles configured. See profiles.json in your Pi agent directory.");
 				return;
 			}
-			if (cmd === "auto" || cmd.startsWith("set ")) {
-				const name = cmd === "auto" ? undefined : cmd.slice(4).trim();
-				if (name && !registry.profiles.has(name)) return notify(ctx, `Unknown profile: ${name}`, "error");
-				pi.appendEntry(ENTRY, name ?? null);
-				override = name;
-				if (!name && error && !reload(ctx)) return;
+			if (cmd === "auto" || cmd === "off" || cmd.startsWith("set ")) {
+				const next = cmd === "auto" ? undefined : cmd === "off" ? false : cmd.slice(4).trim();
+				if (next && !registry.profiles.has(next)) return notify(ctx, `Unknown profile: ${next}`, "error");
+				pi.appendEntry(ENTRY, next ?? null);
+				override = next;
+				if (cmd === "auto" && error && !reload(ctx)) return;
 			} else if (cmd === "reload") {
 				if (!reload(ctx)) return;
 			} else if (cmd && cmd !== "inspect") {
-				return notify(ctx, "Usage: /profile [list | inspect | set <name> | auto | reload]", "error");
+				return notify(ctx, `Usage: ${USAGE}`, "error");
 			}
-			const model = modelKey(ctx);
-			const profile = resolve(ctx);
-			const lines = [`${model} → ${profile?.name ?? "off"} (${override ? "session override" : "auto"})`];
+			const { profile, status } = resolve(ctx);
+			const lines = [`${modelKey(ctx)} → ${status}`];
+			if (!cmd) lines.push("Use /profile help for commands.");
 			if (error) lines.push(error);
 			if (cmd === "inspect") {
 				const opts = ctx.getSystemPromptOptions?.();

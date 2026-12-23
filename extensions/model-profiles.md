@@ -43,10 +43,11 @@ Use short status updates. Include the path of each changed file.
 
 ## Operation
 
-- `/profile` shows the model and selection for the next prompt. `/profile list` includes unbound profiles.
+- `/profile` shows the model and selection for the next prompt. It identifies a manual choice, matching binding, or configured default. `unset` means no profile matched. `/profile help` lists commands. `/profile list` includes unbound profiles.
+- `/profile off` bypasses profiles on this session branch, including on resume. Pi keeps its global and project defaults and CLI restrictions.
+- `/profile set astra` selects a profile on this branch. Use `/profile set off` for a profile named `off`. `/profile auto` clears either override and restores configured matching.
 - `/profile inspect` lists instruction paths, allowed active tools, advertised skills, profile injections and tool description overrides.
-- `/profile set astra` overrides selection for this session branch, including on resume. `/profile auto` clears the override. Neither edits your settings.
-- `/profile reload` rereads the configuration and instruction files. A bad reload keeps the previous configuration. A bad initial load disables tools and skills until corrected. Use Pi's `/reload` for changes to installed extensions or skill discovery.
+- `/profile reload` rereads the configuration and instruction files. A bad reload keeps the previous configuration. A bad initial load disables tools and skills while profiles are enabled. Use Pi's `/reload` for changes to installed extensions or skill discovery.
 
 Exact model keys win, then the first matching wildcard in file order, then the optional `default`. Matching is case sensitive. Only `*` is special. With no match Pi keeps its usual behavior. Switching models or compacting does not require a command.
 
@@ -58,4 +59,4 @@ Profiles are not a sandbox. They filter the skill catalog and this package's aut
 
 ## Check
 
-Run `bun test extensions/tests/model-profiles.test.ts`. With `pi` on PATH the last test captures a request with `--coding` and CLI exclusions in an isolated agent directory, then aborts before dispatch. It uses no model credentials.
+Run `bun test extensions/tests/model-profiles.test.ts`. With `pi` on PATH the tests capture requests with profiles active and off. They use `--coding` and CLI exclusions in an isolated agent directory and abort before dispatch.
