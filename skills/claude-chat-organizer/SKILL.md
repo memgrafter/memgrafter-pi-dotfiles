@@ -44,7 +44,7 @@ python3 -I "$P" <session-id-or-path> -o ~/Desktop/<topic>-pi-conversation.md
 python3 -I "$P" --latest -o ~/Desktop/pi-chat.md
 ```
 
-Pi logs live in `~/.pi/agent/sessions/<project>/`. Verify the project and latest user message before sharing an export. The Pi script keeps chat in file order across compactions and branches, marks compactions, and omits extension messages and summaries. Choose a new output name each time.
+Pi logs live in `~/.pi/agent/sessions/<project>/`. Verify the project and latest user message before sharing an export. The Pi script keeps chat in file order across compactions and branches, marks compactions, and omits extension messages and summaries. For a full handoff, read `summary` from the matching `type: "compaction"` JSONL entry. The exported chat reply can omit the file lists and tool trace. Choose a new output name each time.
 
 Options: `--no-recaps` (`export_chat.py` only: leave out the away recaps), `--since 2026-11-20T19:00` / `--until ...` (UTC, compared to entry timestamps), `--user-only` (user messages only).
 
