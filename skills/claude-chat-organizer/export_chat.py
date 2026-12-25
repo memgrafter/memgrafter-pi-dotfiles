@@ -84,7 +84,7 @@ def export(src, title, recaps, since, until, user_only=False):
             a = e["attachment"]
             if (a.get("origin") or {}).get("kind", "human") != "human":
                 continue
-            for text in user_texts(str(a.get("prompt") or "")):
+            for text in user_texts(a.get("prompt") or ""):  # a list when images were attached: keep its text blocks
                 section("You, sent while the assistant was working", e)
                 out.append(f"\n{text}\n")
         elif t == "system" and e.get("subtype") == "away_summary" and recaps:
