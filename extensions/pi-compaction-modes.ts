@@ -1,8 +1,9 @@
 // Tool trace behavior: the programmatic "Ordered Tool Trace" covers only the
-// current segment (entries after the latest compaction entry, including the
-// kept-recent messages). It is not cumulative: tool calls from before the last
+// current segment (entries after the latest compaction entry). Retained messages
+// from before that entry are excluded. It is not cumulative: tool calls from before the last
 // compaction are not re-emitted, and the previous compaction's trace text is
-// never re-parsed. Each compaction's trace is a fresh snapshot.
+// never re-parsed. Each compaction's trace is a fresh snapshot, independent of
+// message retention.
 //
 // FileOps behavior: the cached/dance modes' <read-files>/<modified-files> lists
 // ARE cumulative. Pi's prepareCompaction merges the previous compaction's
@@ -1051,7 +1052,7 @@ export default function (pi: ExtensionAPI) {
 				if (danceMode.endsWith("-tooltraces")) {
 					const pathDisplayPolicy = createPathDisplayPolicy();
 					const toolTrace = buildNonAgenticCompaction({
-						messages: retention.compactedMessages,
+						messages: getMessageEntries(getCurrentSegmentEntries(event.branchEntries)).map((entry) => entry.message),
 						options: options.nonAgentic,
 						pathDisplayPolicy,
 					});
@@ -1102,7 +1103,7 @@ export default function (pi: ExtensionAPI) {
 		const retention = buildRetentionPlan(event.branchEntries, event.preparation, options.retention);
 		const retentionComponent = buildRetentionCompaction(retention);
 		const nonAgentic = buildNonAgenticCompaction({
-			messages: retention.compactedMessages,
+			messages: getMessageEntries(getCurrentSegmentEntries(event.branchEntries)).map((entry) => entry.message),
 			options: options.nonAgentic,
 			pathDisplayPolicy,
 		});

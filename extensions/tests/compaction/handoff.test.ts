@@ -3,6 +3,7 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync,
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import "../pi-coding-agent.mock.ts";
+import { handoffPrompt } from "../../pi-compaction-modes/handoff.ts";
 
 const { default: register, COMPACTION_MODES } = await import("../../pi-compaction-modes.ts");
 
@@ -44,6 +45,7 @@ ${script}
 		on: (name: string, fn: Function) => { handlers[name] = fn; },
 		sendUserMessage: prompt.resolve,
 	} as any);
+	handlers.session_start({}, ctx);
 	const compact = (mode?: string, summary = "summary") => handlers.session_compact({
 		compactionEntry: Object.freeze({ id: entry, summary, details: mode ? { mode } : undefined }),
 	}, ctx);
@@ -56,7 +58,7 @@ test("the summary turn and compaction preparation leave the archive untouched", 
 	writeFileSync(join(ctx.cwd, ".pi/settings.json"), JSON.stringify({ "pi-compaction-modes": { mode: "vanilla" } }));
 	const mode = "cached-handoff-tooltraces";
 	expect(await handlers.session_before_compact({ customInstructions: mode }, ctx)).toEqual({ cancel: true });
-	expect(await prompt).toStartWith("Write a handoff doc");
+	expect(await prompt).toBe(handoffPrompt(mode));
 	handlers.message_end({ message: { role: "assistant", content: "Saved text" } });
 	const { compaction } = await handlers.session_before_compact({
 		branchEntries: [],
@@ -66,6 +68,56 @@ test("the summary turn and compaction preparation leave the archive untouched", 
 	expect(compaction.summary).toBe("Saved text\n\n<read-files>\na.ts\n</read-files>\n\n# Programmatic\n\n## Ordered Tool Trace\n- none detected");
 	expect(existsSync(call)).toBe(false);
 });
+
+for (const mode of ["programmatic", "cached-agentic-tooltraces", "cached-summary-tooltraces", "cached-handoff-tooltraces"]) {
+	for (const previousCompaction of [false, true]) {
+		test(`${mode} traces only the current segment (${previousCompaction ? "repeat" : "first"} compaction)`, async () => {
+			const { handlers, ctx, prompt } = fixture();
+			const toolEntry = (id: string) => ({
+				id, type: "message", message: {
+					role: "assistant", content: [{ type: "toolCall", name: "read", arguments: { path: `${id}.ts` } }],
+				},
+			});
+			const compactionEntry = (id: string) => ({
+				id, type: "compaction", firstKeptEntryId: "retained",
+				summary: "## Ordered Tool Trace\n- read historical.ts",
+				details: { programmatic: { toolCalls: ["read historical.ts"] } },
+			});
+			const branchEntries = [
+				...(previousCompaction ? [toolEntry("historical"), compactionEntry("earlier"), toolEntry("retained"), compactionEntry("latest")] : []),
+				toolEntry("current-a"), toolEntry("current-b"),
+			];
+			const preparation = {
+				tokensBefore: 100,
+				fileOps: { read: new Set(), written: new Set(), edited: new Set() },
+				messagesToSummarize: [toolEntry("historical").message], turnPrefixMessages: [],
+			};
+			if (mode !== "programmatic") {
+				expect(await handlers.session_before_compact({ customInstructions: mode }, ctx)).toEqual({ cancel: true });
+				await prompt;
+				handlers.message_end({ message: { role: "assistant", content: "Current state" } });
+			}
+			const { compaction } = await handlers.session_before_compact({ customInstructions: mode, branchEntries, preparation }, ctx);
+			const trace = compaction.summary.split("## Ordered Tool Trace\n")[1];
+			expect(trace).toBe("- read current-a.ts\n- read current-b.ts");
+		});
+	}
+
+	test(`${mode} does not reuse a previous trace when the current segment has no tools`, async () => {
+		const { handlers, ctx, prompt } = fixture();
+		if (mode !== "programmatic") {
+			await handlers.session_before_compact({ customInstructions: mode }, ctx);
+			await prompt;
+			handlers.message_end({ message: { role: "assistant", content: "Current state" } });
+		}
+		const { compaction } = await handlers.session_before_compact({
+			customInstructions: mode,
+			branchEntries: [{ id: "previous", type: "compaction", summary: "## Ordered Tool Trace\n- read old.ts" }],
+			preparation: { tokensBefore: 100, fileOps: { read: new Set(), written: new Set(), edited: new Set() } },
+		}, ctx);
+		expect(compaction.summary.split("## Ordered Tool Trace\n")[1]).toBe("- none detected");
+	});
+}
 
 for (const mode of ["cached-handoff", "cached-handoff-tooltraces"]) {
 	test(`${mode} sends the complete saved entry to tk from ctx.cwd`, async () => {

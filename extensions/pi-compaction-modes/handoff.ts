@@ -9,7 +9,7 @@ const SESSION_PREFIX_LENGTH = 8;
 const TK_TIMEOUT_MS = 3_000;
 const TK_MAX_OUTPUT_BYTES = 8 * 1024;
 const HANDOFF_MESSAGE =
-	"Write a handoff doc for a new agent to continue the session. Ensure the handoff is standalone and contains all details necessary to continue where we left off. do not use tools, do not do any work.";
+	"Write a handoff message for a new agent to continue the session. Ensure the handoff is standalone and contains all details necessary to continue where we left off. Budget: 2000 tokens. do not use tools, do not do any work.";
 
 function isHandoffMode(mode: unknown): boolean {
 	return HANDOFF_MODES.some((name) => name === mode);
